@@ -1,0 +1,13 @@
+#!/bin/sh
+
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+destination=$(git config --local --get sync.destination)
+
+if [ -z "$destination" ]; then
+    exit 0
+fi
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass \
+    -File "$repo_root/tools/sync_tracked_files.ps1" \
+    -Destination "$destination"
+
