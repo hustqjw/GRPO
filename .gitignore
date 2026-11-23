@@ -1,0 +1,31 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local configuration and editor state
+.env
+.idea/
+.vscode/
+
+# Datasets and generated training artifacts
+Countdown-Tasks-3to4/
+data/
+models/
+ckpt/
+checkpoints/
+logs/
+runs/
+eval_results/
+tensorboard/
+
+# Model weights and generated outputs
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.jsonl
+
