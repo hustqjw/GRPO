@@ -30,6 +30,7 @@ tensorboard/
 
 # Model weights and generated outputs
 *.pt
+*.pt.tmp
 *.pth
 *.bin
 *.safetensors

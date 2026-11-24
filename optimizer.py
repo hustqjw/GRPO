@@ -1,4 +1,6 @@
 import math
+from collections import defaultdict
+from copy import deepcopy
 
 import torch
 from torch.optim import AdamW
@@ -32,6 +34,69 @@ class MemoryEfficientAdamW(AdamW):
         )
         self.pin_memory = pin_memory
         self.enabled = enabled
+
+    def load_state_dict(self, state_dict):
+        """Load AdamW state without moving CPU-offloaded moments onto the GPU."""
+        if not self.enabled:
+            return super().load_state_dict(state_dict)
+
+        saved_groups = deepcopy(state_dict["param_groups"])
+        if len(saved_groups) != len(self.param_groups):
+            raise ValueError(
+                "loaded state dict has a different number of parameter groups"
+            )
+        if any(
+            len(saved_group["params"]) != len(current_group["params"])
+            for saved_group, current_group in zip(saved_groups, self.param_groups)
+        ):
+            raise ValueError(
+                "loaded state dict contains a parameter group that does not match "
+                "the size of optimizer's group"
+            )
+
+        parameter_map = {
+            saved_parameter_id: current_parameter
+            for saved_group, current_group in zip(saved_groups, self.param_groups)
+            for saved_parameter_id, current_parameter in zip(
+                saved_group["params"], current_group["params"]
+            )
+        }
+        loaded_state = defaultdict(dict)
+        moment_names = {"exp_avg", "exp_avg_sq", "max_exp_avg_sq"}
+        for saved_parameter_id, parameter_state in state_dict["state"].items():
+            if saved_parameter_id not in parameter_map:
+                loaded_state[saved_parameter_id] = parameter_state
+                continue
+
+            restored_parameter_state = {}
+            for name, value in parameter_state.items():
+                if name == "step" and isinstance(value, torch.Tensor):
+                    value = int(value.item())
+                elif name in moment_names and isinstance(value, torch.Tensor):
+                    value = value.detach().to(device="cpu", dtype=torch.float32)
+                    if (
+                        self.pin_memory
+                        and torch.cuda.is_available()
+                        and not value.is_pinned()
+                    ):
+                        value = value.pin_memory()
+                elif isinstance(value, torch.Tensor):
+                    value = value.detach().to(device="cpu")
+                restored_parameter_state[name] = value
+            loaded_state[parameter_map[saved_parameter_id]] = restored_parameter_state
+
+        restored_groups = []
+        for saved_group, current_group in zip(saved_groups, self.param_groups):
+            saved_group["params"] = current_group["params"]
+            restored_groups.append(saved_group)
+
+        self.__setstate__(
+            {
+                "state": loaded_state,
+                "param_groups": restored_groups,
+            }
+        )
+        return None
 
     @torch.no_grad()
     def step(self, closure=None):

@@ -144,7 +144,12 @@ def load_checkpoint_model(
     print(f"Loading base model from {pretrained_model_path}")
     model = Transformer.from_pretrained(pretrained_model_path, device=device)
     print(f"Loading checkpoint from {checkpoint_path}")
-    state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    state = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=True,
+        mmap=True,
+    )
     if isinstance(state, dict) and "model_state_dict" in state:
         state = state["model_state_dict"]
     if not isinstance(state, dict):
