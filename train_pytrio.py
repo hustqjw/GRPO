@@ -38,32 +38,6 @@ def _import_pytrio():
     return trio
 
 
-def _load_environment(
-    config_path: str | Path, env_file: str | Path | None = None
-) -> Path | None:
-    try:
-        from dotenv import load_dotenv
-    except ImportError as error:
-        raise RuntimeError(
-            "python-dotenv is not installed. Run this entry point with the "
-            "PyTRIO extra: uv run --extra pytrio ..."
-        ) from error
-
-    selected_path = (
-        Path(env_file).expanduser()
-        if env_file is not None
-        else Path(config_path).expanduser().resolve().parent / ".env"
-    )
-    if not selected_path.is_file():
-        if env_file is not None:
-            raise FileNotFoundError(f"Environment file not found: {selected_path}")
-        return None
-    resolved_path = selected_path.resolve()
-    # Explicit shell/CI variables take precedence over values in .env.
-    load_dotenv(dotenv_path=resolved_path, override=False)
-    return resolved_path
-
-
 def _load_config(path: str | Path) -> dict[str, Any]:
     with Path(path).expanduser().open("r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
@@ -363,7 +337,6 @@ def run(
     additional_steps: int | None = None,
     list_models: bool = False,
     check_only: bool = False,
-    env_file: str | None = None,
 ) -> None:
     if max_steps is not None and additional_steps is not None:
         raise ValueError("--max-steps and --additional-steps are mutually exclusive.")
@@ -373,10 +346,8 @@ def run(
         raise ValueError("--additional-steps must be greater than zero.")
 
     config = _load_config(config_path)
-    loaded_env = _load_environment(config_path, env_file)
-    if loaded_env is not None:
-        print(f"Loaded environment variables from {loaded_env}")
     trio = _import_pytrio()
+    print("Connecting to PyTRIO using the saved `trio login` profile...")
     service_client = trio.ServiceClient()
     supported_models = list(service_client.get_supported_models())
     if list_models:
@@ -603,11 +574,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--config", default="config_pytrio.yaml")
     parser.add_argument(
-        "--env-file",
-        default=None,
-        help="Environment file; defaults to .env beside the config file.",
-    )
-    parser.add_argument(
         "--resume-state",
         default=None,
         help="Local JSON state containing the PyTRIO Train-checkpoint URI.",
@@ -637,7 +603,6 @@ def main() -> None:
         additional_steps=args.additional_steps,
         list_models=args.list_models,
         check_only=args.check_only,
-        env_file=args.env_file,
     )
 
 
