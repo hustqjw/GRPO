@@ -1,6 +1,8 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -13,6 +15,7 @@ from pytrio_backend import (
     save_run_state,
     validate_resume_config,
 )
+from train_pytrio import _load_environment
 
 
 class FakeModelInput:
@@ -48,6 +51,25 @@ def make_rollout(group_id, reward, answer_reward, token_count=2):
 
 
 class PyTrioBackendTest(unittest.TestCase):
+    def test_dotenv_loads_without_overriding_shell_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_path = Path(directory) / ".env"
+            env_path.write_text(
+                "GRPO_TEST_EXISTING=from-file\nGRPO_TEST_LOADED=loaded\n",
+                encoding="utf-8",
+            )
+            with patch.dict(
+                os.environ,
+                {"GRPO_TEST_EXISTING": "from-shell"},
+                clear=False,
+            ):
+                loaded_path = _load_environment(
+                    Path(directory) / "config.yaml", env_path
+                )
+                self.assertEqual(loaded_path, env_path.resolve())
+                self.assertEqual(os.environ["GRPO_TEST_EXISTING"], "from-shell")
+                self.assertEqual(os.environ["GRPO_TEST_LOADED"], "loaded")
+
     def test_question_sampler_resume_preserves_order(self):
         sampler = ResumableQuestionSampler(7, seed=42)
         first = sampler.next_indices(5)

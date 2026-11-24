@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 pytrio = [
+    "python-dotenv>=1.0.1",
     "pytrio>=0.2.9",
 ]
 
