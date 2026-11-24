@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import gc
 import html
 import random
 import time
@@ -493,6 +494,7 @@ def main(
 
     last_step = start_step
     start_time = time.time()
+    checkpoint_safe = True
     try:
         for batch in train_dataloader:
             step = last_step + 1
@@ -508,6 +510,7 @@ def main(
             )
             if config["training"]["skip_unfinished_episodes"]:
                 episodes = [episode for episode in episodes if episode.is_finished]
+            checkpoint_safe = False
             results = update_policy(
                 model=model,
                 optimizer=optimizer,
@@ -522,6 +525,8 @@ def main(
             )
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
+            last_step = step
+            checkpoint_safe = True
             end_time = time.time()
             duration = end_time - start_time
             start_time = end_time
@@ -585,7 +590,6 @@ def main(
                 text = html.escape(episode.text)
                 tb_writer.add_text(f"text_{index}", f"<pre>{text}</pre>", step)
 
-            last_step = step
             if step % config["training"]["ckpt_save_interval"] == 0:
                 save_checkpoint(step)
             if stop_step is not None and step >= stop_step:
@@ -598,6 +602,28 @@ def main(
                 f"Training data was exhausted at step {last_step} before requested "
                 f"stop step {stop_step}."
             )
+    except torch.OutOfMemoryError:
+        if device.type == "cuda":
+            model.del_kv_cache()
+            gc.collect()
+            torch.cuda.empty_cache()
+        if (
+            checkpoint_safe
+            and last_step > start_step
+            and last_saved_step != last_step
+        ):
+            try:
+                emergency_path = save_checkpoint(last_step)
+                print(
+                    "Saved the most recent complete step after CUDA OOM to "
+                    f"{emergency_path}"
+                )
+            except Exception as save_error:
+                warnings.warn(
+                    f"Could not save an emergency checkpoint: {save_error}",
+                    stacklevel=2,
+                )
+        raise
     finally:
         tb_writer.close()
 
