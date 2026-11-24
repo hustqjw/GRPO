@@ -4,7 +4,7 @@ import os
 import random
 import re
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, Mapping, Optional, Sized
@@ -14,9 +14,10 @@ import torch
 from torch.utils.data import Sampler
 
 
-CHECKPOINT_FORMAT_VERSION = 1
+CHECKPOINT_FORMAT_VERSION = 2
 CHECKPOINT_STEP_PATTERN = re.compile(r"ckpt_(\d+)")
 EXACT_RESUME_CONFIG_KEYS = (
+    ("model", "pretrained_model_path"),
     ("model", "dtype"),
     ("data", "path"),
     ("data", "test_size"),
@@ -27,6 +28,19 @@ EXACT_RESUME_CONFIG_KEYS = (
     ("training", "max_grad_norm"),
     ("training", "skip_unfinished_episodes"),
     ("training", "memory_efficient_adamw"),
+    ("training", "loss_type"),
+    ("training", "tuning_method"),
+    ("grpo", "clip_epsilon"),
+    ("grpo", "kl_beta"),
+    ("grpo", "policy_epochs"),
+    ("grpo", "reference_mode"),
+    ("eg_grpo", "low_fraction"),
+    ("eg_grpo", "high_fraction"),
+    ("eg_grpo", "kappa"),
+    ("lora", "rank"),
+    ("lora", "alpha"),
+    ("lora", "dropout"),
+    ("lora", "target_modules"),
 )
 
 
@@ -94,6 +108,8 @@ class ResumeState:
     exact: bool
     run_metadata: Dict[str, Any]
     saved_config: Optional[Dict[str, Any]]
+    training_metadata: Dict[str, Any] = field(default_factory=dict)
+    tuning_method: str = "full"
 
 
 def capture_rng_state() -> Dict[str, Any]:
@@ -153,15 +169,73 @@ def infer_step_from_path(checkpoint_path: Path) -> int:
     return int(match.group(1)) if match else 0
 
 
+def inspect_training_checkpoint(checkpoint_path: Path) -> Dict[str, Any]:
+    """Read the small configuration fields needed before constructing a model."""
+
+    checkpoint_path = Path(checkpoint_path)
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=True,
+        mmap=True,
+    )
+    if not isinstance(checkpoint, dict):
+        raise TypeError("Checkpoint must contain a dictionary.")
+    is_legacy = (
+        "model_state_dict" not in checkpoint
+        and "adapter_state_dict" not in checkpoint
+    )
+    metadata = {
+        "legacy": is_legacy,
+        "step": int(checkpoint.get("step", infer_step_from_path(checkpoint_path)))
+        if not is_legacy
+        else infer_step_from_path(checkpoint_path),
+        "tuning_method": str(checkpoint.get("tuning_method", "full")),
+        "config": dict(checkpoint.get("config", {})),
+        "training_metadata": dict(checkpoint.get("training_metadata", {})),
+        "run_metadata": dict(checkpoint.get("run_metadata", {})),
+    }
+    del checkpoint
+    return metadata
+
+
+def load_model_weights_only(checkpoint_path: Path, model: torch.nn.Module) -> int:
+    """Warm-start a plain model from legacy or full-state model weights."""
+
+    checkpoint_path = Path(checkpoint_path)
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location="cpu",
+        weights_only=True,
+        mmap=True,
+    )
+    if not isinstance(checkpoint, dict):
+        raise TypeError("Checkpoint must contain a dictionary.")
+    if "adapter_state_dict" in checkpoint:
+        raise ValueError(
+            "A LoRA adapter checkpoint cannot initialize an unwrapped full model. "
+            "Use --resume for LoRA checkpoints."
+        )
+    state_dict = checkpoint.get("model_state_dict", checkpoint)
+    model.load_state_dict(state_dict, strict=True)
+    step = int(checkpoint.get("step", infer_step_from_path(checkpoint_path)))
+    del checkpoint
+    return step
+
+
 def validate_resume_config(
     saved_config: Mapping[str, Any], current_config: Mapping[str, Any]
 ) -> None:
     """Reject changes that would alter the resumed optimization trajectory."""
 
     mismatches = []
+    missing = object()
     for section, key in EXACT_RESUME_CONFIG_KEYS:
-        saved_value = saved_config.get(section, {}).get(key)
-        current_value = current_config.get(section, {}).get(key)
+        saved_value = saved_config.get(section, {}).get(key, missing)
+        if saved_value is missing:
+            # Version-1 checkpoints predate objective and LoRA configuration.
+            continue
+        current_value = current_config.get(section, {}).get(key, missing)
         if saved_value != current_value:
             mismatches.append(
                 f"{section}.{key}: checkpoint={saved_value!r}, current={current_value!r}"
@@ -190,6 +264,8 @@ def save_training_checkpoint(
     step: int,
     config: Mapping[str, Any],
     run_metadata: Optional[Mapping[str, Any]] = None,
+    training_metadata: Optional[Mapping[str, Any]] = None,
+    tuning_method: str = "full",
 ) -> Path:
     """Atomically save all state required to resume the next training step."""
 
@@ -202,14 +278,23 @@ def save_training_checkpoint(
         "pytorch_version": str(torch.__version__),
         "step": int(step),
         "next_step": int(step) + 1,
-        "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "optimizer_metadata": _optimizer_metadata(optimizer),
         "sampler_state_dict": sampler.state_dict(),
         "rng_state": capture_rng_state(),
         "config": dict(config),
         "run_metadata": dict(run_metadata or {}),
+        "training_metadata": dict(training_metadata or {}),
+        "tuning_method": tuning_method,
     }
+    if tuning_method == "lora":
+        from lora import lora_state_dict
+
+        checkpoint["adapter_state_dict"] = lora_state_dict(model)
+    elif tuning_method == "full":
+        checkpoint["model_state_dict"] = model.state_dict()
+    else:
+        raise ValueError(f"Unsupported tuning method: {tuning_method!r}.")
     torch.save(checkpoint, temporary_path)
     os.replace(temporary_path, output_path)
     return output_path
@@ -233,7 +318,7 @@ def load_training_checkpoint(
     if not isinstance(checkpoint, dict):
         raise TypeError("Checkpoint must contain a dictionary.")
 
-    if "model_state_dict" not in checkpoint:
+    if "model_state_dict" not in checkpoint and "adapter_state_dict" not in checkpoint:
         model.load_state_dict(checkpoint, strict=True)
         step = infer_step_from_path(checkpoint_path)
         warnings.warn(
@@ -247,6 +332,8 @@ def load_training_checkpoint(
             exact=False,
             run_metadata={},
             saved_config=None,
+            training_metadata={},
+            tuning_method="full",
         )
 
     format_version = int(checkpoint.get("checkpoint_format_version", 0))
@@ -256,7 +343,19 @@ def load_training_checkpoint(
             f"{CHECKPOINT_FORMAT_VERSION}."
         )
 
-    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    tuning_method = str(checkpoint.get("tuning_method", "full"))
+    if "adapter_state_dict" in checkpoint:
+        from lora import load_lora_state_dict
+
+        if tuning_method != "lora":
+            raise ValueError("Adapter checkpoint is not marked as LoRA training.")
+        load_lora_state_dict(model, checkpoint["adapter_state_dict"])
+    elif tuning_method == "full":
+        model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    else:
+        raise ValueError(
+            f"Checkpoint tuning method {tuning_method!r} does not match its payload."
+        )
 
     saved_optimizer_metadata = checkpoint.get("optimizer_metadata", {})
     current_optimizer_metadata = _optimizer_metadata(optimizer)
@@ -301,6 +400,7 @@ def load_training_checkpoint(
 
     step = int(checkpoint.get("step", infer_step_from_path(checkpoint_path)))
     run_metadata = dict(checkpoint.get("run_metadata", {}))
+    training_metadata = dict(checkpoint.get("training_metadata", {}))
     saved_config = checkpoint.get("config")
     del checkpoint
     return ResumeState(
@@ -308,4 +408,6 @@ def load_training_checkpoint(
         exact=not missing_keys,
         run_metadata=run_metadata,
         saved_config=dict(saved_config) if saved_config is not None else None,
+        training_metadata=training_metadata,
+        tuning_method=tuning_method,
     )

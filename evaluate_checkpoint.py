@@ -27,8 +27,10 @@ import torch
 import yaml
 from torch.utils.data import DataLoader, Subset
 
+from checkpointing import load_model_weights_only
 from countdown_task import CountdownTasksDataset, reward_function
 from data_types import MiniBatch
+from lora import LoRAConfig, inject_lora, load_lora_state_dict
 from qwen2_model import Transformer
 from tokenizer import Tokenizer
 
@@ -141,8 +143,6 @@ def load_checkpoint_model(
     checkpoint_path: Path,
     device: torch.device,
 ) -> Transformer:
-    print(f"Loading base model from {pretrained_model_path}")
-    model = Transformer.from_pretrained(pretrained_model_path, device=device)
     print(f"Loading checkpoint from {checkpoint_path}")
     state = torch.load(
         checkpoint_path,
@@ -150,11 +150,32 @@ def load_checkpoint_model(
         weights_only=True,
         mmap=True,
     )
-    if isinstance(state, dict) and "model_state_dict" in state:
-        state = state["model_state_dict"]
     if not isinstance(state, dict):
         raise TypeError("Checkpoint must contain a model state_dict.")
-    model.load_state_dict(state, strict=True)
+
+    print(f"Loading base model from {pretrained_model_path}")
+    model = Transformer.from_pretrained(pretrained_model_path, device=device)
+    if "adapter_state_dict" in state:
+        training_metadata = dict(state.get("training_metadata", {}))
+        saved_config = dict(state.get("config", {}))
+        base_initialization = training_metadata.get("base_initialization_checkpoint")
+        if base_initialization:
+            base_initialization_path = Path(base_initialization).expanduser()
+            if not base_initialization_path.is_file():
+                raise FileNotFoundError(
+                    "The LoRA checkpoint depends on a full-model initialization "
+                    f"checkpoint that is unavailable: {base_initialization_path}"
+                )
+            load_model_weights_only(base_initialization_path, model)
+        lora_values = training_metadata.get("lora") or saved_config.get("lora")
+        if not lora_values:
+            raise ValueError("LoRA checkpoint is missing adapter configuration.")
+        inject_lora(model, LoRAConfig.from_mapping(lora_values))
+        load_lora_state_dict(model, state["adapter_state_dict"])
+        print("Loaded LoRA adapter checkpoint.")
+    else:
+        model_state = state.get("model_state_dict", state)
+        model.load_state_dict(model_state, strict=True)
     del state
     gc.collect()
     if device.type == "cuda":

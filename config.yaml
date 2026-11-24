@@ -6,6 +6,10 @@ data:
   path: "Countdown-Tasks-3to4"
   test_size: 128
 training:
+  # grpo_zero, grpo_clip_kl, or eg_grpo
+  loss_type: "grpo_zero"
+  # full or lora
+  tuning_method: "full"
   random_seed: 1337
   max_prompt_len: 256
   max_gen_len: 1024
@@ -23,3 +27,28 @@ training:
   ckpt_save_interval: 100
   eval_interval: 10
   memory_efficient_adamw: false
+
+grpo:
+  clip_epsilon: 0.2
+  kl_beta: 0.01
+  policy_epochs: 2
+  # auto selects lora_base for LoRA and old_policy for full tuning.
+  reference_mode: "auto"
+
+eg_grpo:
+  low_fraction: 0.2
+  high_fraction: 0.5
+  kappa: 1.0
+
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
