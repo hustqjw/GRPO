@@ -1,6 +1,6 @@
 [project]
 name = "grpo"
-version = "0.2.0"
+version = "0.3.0"
 description = "GRPO training and checkpoint evaluation."
 requires-python = ">=3.11"
 dependencies = [
@@ -12,6 +12,11 @@ dependencies = [
     "tensorboard>=2.19.0",
     "tokenizers>=0.21.1",
     "torch>=2.6.0",
+]
+
+[project.optional-dependencies]
+pytrio = [
+    "pytrio>=0.2.9",
 ]
 
 [dependency-groups]

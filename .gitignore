@@ -27,6 +27,7 @@ logs/
 runs/
 eval_results/
 tensorboard/
+pytrio_runs/
 
 # Model weights and generated outputs
 *.pt

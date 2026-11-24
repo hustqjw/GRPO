@@ -1,0 +1,37 @@
+# Safe first-run configuration for PyTRIO + LoRA + Zero-GRPO.
+# Confirm the model is available with --check-only before starting a paid run.
+pytrio:
+  base_model: "Qwen/Qwen2.5-3B-Instruct"
+  rank: 32
+  train_mlp: true
+  train_attn: true
+  train_unembed: false
+
+data:
+  path: "Countdown-Tasks-3to4"
+  test_size: 128
+
+training:
+  random_seed: 1337
+  max_prompt_len: 256
+  max_gen_len: 512
+  num_questions_per_batch: 2
+  num_answers_per_question: 2
+  temperature: 1.0
+  top_k: -1
+  top_p: 1.0
+  skip_unfinished_episodes: false
+  # The default is deliberately small for the first paid smoke test.
+  max_steps: 2
+  checkpoint_interval: 1
+  eval_interval: 1
+  eval_questions: 4
+  output_dir: "pytrio_runs"
+
+optimizer:
+  learning_rate: 1.0e-5
+  beta1: 0.9
+  beta2: 0.999
+  eps: 1.0e-8
+  weight_decay: 0.0
+  grad_clip_norm: 1.0
