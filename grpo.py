@@ -1,15 +1,32 @@
+from __future__ import annotations
+
 import dataclasses
 import gc
-import math
 from collections import defaultdict
-from typing import Callable, List
+from contextlib import nullcontext
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Callable, ContextManager, List, Optional
 
 import numpy as np
 import torch
 
 from data_types import Episode, MiniBatch
-from qwen2_model import Transformer
-from tokenizer import Tokenizer
+from objectives import (
+    PolicyObjectiveConfig,
+    build_entropy_guided_advantages,
+    clipped_surrogate,
+    estimate_reverse_kl,
+)
+if TYPE_CHECKING:
+    from qwen2_model import Transformer
+    from tokenizer import Tokenizer
+
+
+@dataclass(frozen=True)
+class TokenStatistics:
+    old_log_probs: torch.Tensor
+    reference_log_probs: torch.Tensor
+    entropy: torch.Tensor
 
 
 @torch.no_grad()
@@ -137,6 +154,197 @@ def compute_entropy(logits: torch.Tensor) -> torch.Tensor:
     return entropy
 
 
+def _collate_policy_batch(batch_episodes, pad_token_id, device):
+    batch_lengths = [
+        len(episode.prefix_token_ids) + len(episode.generated_token_ids)
+        for episode in batch_episodes
+    ]
+    batch_max_length = max(batch_lengths)
+    batch_token_ids = [
+        episode.prefix_token_ids
+        + episode.generated_token_ids
+        + [pad_token_id] * (batch_max_length - batch_lengths[index])
+        for index, episode in enumerate(batch_episodes)
+    ]
+    batch_masks = [
+        [0] * len(episode.prefix_token_ids)
+        + [1] * len(episode.generated_token_ids)
+        + [0] * (batch_max_length - batch_lengths[index])
+        for index, episode in enumerate(batch_episodes)
+    ]
+    token_ids = torch.tensor(batch_token_ids, device=device, dtype=torch.long)
+    masks = torch.tensor(batch_masks, device=device, dtype=torch.bool)
+    return token_ids, masks[:, 1:]
+
+
+def _forward_policy(model, token_ids, device, dtype):
+    autocast_context = (
+        torch.autocast(device_type=device.type, dtype=dtype)
+        if dtype != torch.float32
+        else nullcontext()
+    )
+    with autocast_context:
+        input_token_ids = token_ids[:, :-1]
+        target_token_ids = token_ids[:, 1:]
+        logits = model.forward(input_token_ids).float()
+    log_probs = torch.log_softmax(logits, dim=-1)
+    chosen_log_probs = torch.gather(
+        log_probs, dim=-1, index=target_token_ids.unsqueeze(-1)
+    ).squeeze(-1)
+    entropy = compute_entropy(logits)
+    return chosen_log_probs, entropy
+
+
+def _extract_response_values(values, target_masks):
+    return [
+        values[row][target_masks[row]].detach().float().cpu()
+        for row in range(values.shape[0])
+    ]
+
+
+def _pad_response_values(response_values, target_masks, device):
+    output = torch.zeros(target_masks.shape, dtype=torch.float32, device=device)
+    for row, values in enumerate(response_values):
+        output[row][target_masks[row]] = values.to(device=device)
+    return output
+
+
+@torch.no_grad()
+def collect_token_statistics(
+    model,
+    episodes,
+    micro_batch_size,
+    pad_token_id,
+    device,
+    dtype,
+    reference_context: Optional[Callable[[], ContextManager]] = None,
+):
+    statistics = []
+    for start in range(0, len(episodes), micro_batch_size):
+        batch_episodes = episodes[start : start + micro_batch_size]
+        token_ids, target_masks = _collate_policy_batch(
+            batch_episodes, pad_token_id, device
+        )
+        old_log_probs, entropy = _forward_policy(
+            model, token_ids, device=device, dtype=dtype
+        )
+        old_values = _extract_response_values(old_log_probs, target_masks)
+        entropy_values = _extract_response_values(entropy, target_masks)
+
+        if reference_context is None:
+            reference_values = [value.clone() for value in old_values]
+        else:
+            with reference_context():
+                reference_log_probs, _ = _forward_policy(
+                    model, token_ids, device=device, dtype=dtype
+                )
+            reference_values = _extract_response_values(
+                reference_log_probs, target_masks
+            )
+
+        statistics.extend(
+            TokenStatistics(old, reference, token_entropy)
+            for old, reference, token_entropy in zip(
+                old_values, reference_values, entropy_values
+            )
+        )
+        del token_ids, old_log_probs, entropy
+        if reference_context is not None:
+            del reference_log_probs
+    return statistics
+
+
+def _group_training_metrics(episodes):
+    groups = defaultdict(list)
+    for episode in episodes:
+        groups[episode.prefix].append(
+            (
+                float(episode.reward),
+                float(episode.reward_info.get("answer_reward", 0.0)),
+            )
+        )
+    if not groups:
+        return {
+            "informative_group_rate": 0.0,
+            "all_correct_group_rate": 0.0,
+            "all_wrong_group_rate": 0.0,
+        }
+    informative = 0
+    all_correct = 0
+    all_wrong = 0
+    for group in groups.values():
+        rewards = [item[0] for item in group]
+        answer_rewards = [item[1] for item in group]
+        if max(rewards) != min(rewards):
+            informative += 1
+        if all(reward > 0.0 for reward in answer_rewards):
+            all_correct += 1
+        if all(reward <= 0.0 for reward in answer_rewards):
+            all_wrong += 1
+    count = len(groups)
+    return {
+        "informative_group_rate": informative / count,
+        "all_correct_group_rate": all_correct / count,
+        "all_wrong_group_rate": all_wrong / count,
+    }
+
+
+def _update_grpo_zero(
+    model,
+    optimizer,
+    episodes,
+    micro_batch_size,
+    pad_token_id,
+    max_grad_norm,
+    device,
+    dtype,
+):
+    num_target_tokens = sum(len(episode.generated_token_ids) for episode in episodes)
+    if num_target_tokens == 0:
+        raise ValueError("The batch contains no generated tokens.")
+    entropy = 0.0
+    loss = None
+    for start in range(0, len(episodes), micro_batch_size):
+        print(
+            f"\r* Computing policy gradient: {start:>2d}/{len(episodes):>2d}",
+            flush=True,
+            end="",
+        )
+        batch_episodes = episodes[start : start + micro_batch_size]
+        token_ids, target_masks = _collate_policy_batch(
+            batch_episodes, pad_token_id, device
+        )
+        batch_advantages = torch.tensor(
+            [episode.reward for episode in batch_episodes],
+            device=device,
+            dtype=torch.float32,
+        )
+        log_probs, token_entropy = _forward_policy(
+            model, token_ids, device=device, dtype=dtype
+        )
+        with torch.no_grad():
+            entropy = entropy + (token_entropy * target_masks).sum() / num_target_tokens
+        objective = log_probs * batch_advantages[:, None]
+        objective = (objective * target_masks).sum() / num_target_tokens
+        loss = -objective
+        loss.backward()
+
+    grad_norm = torch.nn.utils.clip_grad_norm_(
+        model.parameters(), max_norm=max_grad_norm
+    )
+    optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
+    return {
+        "loss": loss.item(),
+        "policy_loss": loss.item(),
+        "kl": 0.0,
+        "clip_fraction": 0.0,
+        "grad_norm": grad_norm.item(),
+        "entropy": entropy.item(),
+        "policy_epochs": 1,
+    }
+
+
 def update_policy(
     model,
     optimizer,
@@ -146,78 +354,181 @@ def update_policy(
     max_grad_norm: float,
     device: torch.device,
     dtype: torch.dtype,
+    objective_config: Optional[PolicyObjectiveConfig] = None,
+    reference_context: Optional[Callable[[], ContextManager]] = None,
 ):
-    """Update the policy using the GRPO algorithm."""
+    """Update the policy using the selected GRPO-family objective."""
+    objective_config = objective_config or PolicyObjectiveConfig()
+    objective_config.validate()
+    group_metrics = _group_training_metrics(episodes)
     episodes = normalize_rewards_per_group(episodes)
-    # sort episodes by token length for efficient (micro-)batching
     episodes.sort(key=lambda x: len(x.prefix_token_ids) + len(x.generated_token_ids))
-    num_micro_batches = math.ceil(len(episodes) / micro_batch_size)
-    num_target_tokens = sum(len(episode.generated_token_ids) for episode in episodes)
-    entropy = 0.0
+    if not episodes:
+        raise ValueError("No episodes remain after filtering.")
 
-    for i in range(0, len(episodes), micro_batch_size):
-        print(
-            f"\r* Computing policy gradient: {i:>2d}/{len(episodes):>2d}",
-            flush=True,
-            end="",
+    if objective_config.loss_type == "grpo_zero":
+        results = _update_grpo_zero(
+            model,
+            optimizer,
+            episodes,
+            micro_batch_size,
+            pad_token_id,
+            max_grad_norm,
+            device,
+            dtype,
         )
-        j = min(i + micro_batch_size, len(episodes))
-        batch_episodes = episodes[i:j]
-        batch_lengths = [
-            len(episode.prefix_token_ids) + len(episode.generated_token_ids)
-            for episode in batch_episodes
-        ]
-        batch_max_length = max(batch_lengths)
-        batch_token_ids = [
-            episode.prefix_token_ids
-            + episode.generated_token_ids
-            + [pad_token_id] * (batch_max_length - batch_lengths[i])
-            for i, episode in enumerate(batch_episodes)
-        ]
-        batch_masks = [
-            [0] * len(episode.prefix_token_ids)
-            + [1] * len(episode.generated_token_ids)
-            + [0] * (batch_max_length - batch_lengths[i])
-            for i, episode in enumerate(batch_episodes)
-        ]
-        batch_advantages = [episode.reward for episode in batch_episodes]
-        batch_token_ids = torch.tensor(batch_token_ids, device=device, dtype=torch.long)
-        batch_masks = torch.tensor(batch_masks, device=device, dtype=torch.bool)
-        batch_advantages = torch.tensor(
-            batch_advantages, device=device, dtype=torch.float32
-        )
+        results.update(group_metrics)
+        return results
 
-        with torch.autocast(device_type=device.type, dtype=dtype):
-            input_token_ids = batch_token_ids[:, :-1]
-            target_token_ids = batch_token_ids[:, 1:]
-            target_masks = batch_masks[:, 1:]
-            logits = model.forward(input_token_ids).float()
-
-        log_probs = -torch.nn.functional.cross_entropy(
-            logits.reshape(-1, logits.size(-1)),
-            target_token_ids.reshape(-1),
-            ignore_index=pad_token_id,
-            reduction="none",
-        ).reshape(input_token_ids.shape[0], -1)
-
-        with torch.no_grad():
-            token_entropy = compute_entropy(logits)
-            entropy = entropy + (token_entropy * target_masks).sum() / num_target_tokens
-
-        obj = log_probs * batch_advantages[:, None]
-        # per-token objective
-        obj = (obj * target_masks).sum() / num_target_tokens
-        loss = -obj
-        loss.backward()
-
-    # update the policy
-    grad_norm = torch.nn.utils.clip_grad_norm_(
-        model.parameters(), max_norm=max_grad_norm
+    token_statistics = collect_token_statistics(
+        model,
+        episodes,
+        micro_batch_size,
+        pad_token_id,
+        device,
+        dtype,
+        reference_context=reference_context,
     )
-    optimizer.step()
-    optimizer.zero_grad(set_to_none=True)
-    return {
-        "loss": loss.item(),
-        "grad_norm": grad_norm.item(),
-        "entropy": entropy.item(),
+    old_entropies = [item.entropy for item in token_statistics]
+    all_entropy = torch.cat(old_entropies) if old_entropies else torch.empty(0)
+    entropy_metrics = {}
+    for percentile, quantile in (("p50", 0.5), ("p80", 0.8), ("p95", 0.95)):
+        entropy_metrics[f"entropy_{percentile}"] = (
+            float(torch.quantile(all_entropy, quantile))
+            if all_entropy.numel()
+            else 0.0
+        )
+    entropy_metrics["entropy_max"] = (
+        float(all_entropy.max()) if all_entropy.numel() else 0.0
+    )
+
+    eg_advantages = None
+    eg_metrics = {
+        "eg_entropy_bonus_scale": 0.0,
+        "eg_low_token_fraction": 0.0,
+        "eg_high_token_fraction": 0.0,
     }
+    if objective_config.loss_type == "eg_grpo":
+        eg_advantages, eg_metrics = build_entropy_guided_advantages(
+            old_entropies,
+            [float(episode.reward) for episode in episodes],
+            vocab_size=model.vocab_size,
+            low_fraction=objective_config.eg_low_fraction,
+            high_fraction=objective_config.eg_high_fraction,
+            kappa=objective_config.eg_kappa,
+        )
+
+    policy_epochs = (
+        objective_config.policy_epochs
+        if objective_config.loss_type == "grpo_clip_kl"
+        else 1
+    )
+    metric_sums = defaultdict(float)
+    grad_norm = torch.tensor(0.0)
+    for policy_epoch in range(policy_epochs):
+        epoch_policy_loss = 0.0
+        epoch_kl = 0.0
+        epoch_entropy = 0.0
+        epoch_clipped = 0.0
+        epoch_tokens = 0
+        optimizer.zero_grad(set_to_none=True)
+        for start in range(0, len(episodes), micro_batch_size):
+            print(
+                f"\r* Computing {objective_config.loss_type} epoch "
+                f"{policy_epoch + 1}/{policy_epochs}: {start:>2d}/{len(episodes):>2d}",
+                flush=True,
+                end="",
+            )
+            stop = min(start + micro_batch_size, len(episodes))
+            batch_episodes = episodes[start:stop]
+            batch_statistics = token_statistics[start:stop]
+            token_ids, target_masks = _collate_policy_batch(
+                batch_episodes, pad_token_id, device
+            )
+            log_probs, token_entropy = _forward_policy(
+                model, token_ids, device=device, dtype=dtype
+            )
+            old_log_probs = _pad_response_values(
+                [item.old_log_probs for item in batch_statistics],
+                target_masks,
+                device,
+            )
+            reference_log_probs = _pad_response_values(
+                [item.reference_log_probs for item in batch_statistics],
+                target_masks,
+                device,
+            )
+            # Keep ratios finite outside response positions before masking.
+            old_log_probs = torch.where(
+                target_masks, old_log_probs, log_probs.detach()
+            )
+            reference_log_probs = torch.where(
+                target_masks, reference_log_probs, log_probs.detach()
+            )
+            token_counts = target_masks.sum(dim=1).clamp_min(1)
+
+            if objective_config.loss_type == "grpo_clip_kl":
+                sequence_advantages = torch.tensor(
+                    [episode.reward for episode in batch_episodes],
+                    device=device,
+                    dtype=torch.float32,
+                )[:, None]
+                surrogate, clipped = clipped_surrogate(
+                    log_probs,
+                    old_log_probs,
+                    sequence_advantages,
+                    objective_config.clip_epsilon,
+                )
+                sequence_policy_loss = -(
+                    surrogate * target_masks
+                ).sum(dim=1) / token_counts
+                epoch_clipped += float((clipped * target_masks).sum())
+            else:
+                batch_eg_advantages = _pad_response_values(
+                    eg_advantages[start:stop], target_masks, device
+                )
+                sequence_policy_loss = -(
+                    log_probs * batch_eg_advantages * target_masks
+                ).sum(dim=1) / token_counts
+
+            token_kl = estimate_reverse_kl(log_probs, reference_log_probs)
+            sequence_kl = (token_kl * target_masks).sum(dim=1) / token_counts
+            batch_loss = (
+                sequence_policy_loss
+                + objective_config.kl_beta * sequence_kl
+            ).sum() / len(episodes)
+            batch_loss.backward()
+
+            batch_token_count = int(target_masks.sum())
+            epoch_tokens += batch_token_count
+            epoch_policy_loss += float(sequence_policy_loss.detach().sum())
+            epoch_kl += float(sequence_kl.detach().sum())
+            epoch_entropy += float((token_entropy.detach() * target_masks).sum())
+
+        grad_norm = torch.nn.utils.clip_grad_norm_(
+            model.parameters(), max_norm=max_grad_norm
+        )
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)
+        metric_sums["policy_loss"] += epoch_policy_loss / len(episodes)
+        metric_sums["kl"] += epoch_kl / len(episodes)
+        metric_sums["entropy"] += epoch_entropy / max(epoch_tokens, 1)
+        metric_sums["clip_fraction"] += epoch_clipped / max(epoch_tokens, 1)
+
+    results = {
+        "loss": (
+            metric_sums["policy_loss"]
+            + objective_config.kl_beta * metric_sums["kl"]
+        )
+        / policy_epochs,
+        "policy_loss": metric_sums["policy_loss"] / policy_epochs,
+        "kl": metric_sums["kl"] / policy_epochs,
+        "clip_fraction": metric_sums["clip_fraction"] / policy_epochs,
+        "grad_norm": float(grad_norm),
+        "entropy": metric_sums["entropy"] / policy_epochs,
+        "policy_epochs": policy_epochs,
+    }
+    results.update(group_metrics)
+    results.update(entropy_metrics)
+    results.update(eg_metrics)
+    return results
