@@ -82,7 +82,6 @@ def main(
         "float32": torch.float32,
     }
     dtype = dtype_map.get(config["model"]["dtype"], torch.bfloat16)
-    torch.set_default_device(device)
     random_seed = int(config["training"]["random_seed"])
     random.seed(random_seed)
     np.random.seed(random_seed)

@@ -73,7 +73,9 @@ class ResumableRandomSampler(Sampler[int]):
         ).reshape(-1)
         if permutation.numel() != self.num_samples:
             raise ValueError("Checkpoint sampler permutation has the wrong length.")
-        expected = torch.arange(self.num_samples, dtype=torch.int64)
+        expected = torch.arange(
+            self.num_samples, dtype=torch.int64, device="cpu"
+        )
         if not torch.equal(torch.sort(permutation).values, expected):
             raise ValueError("Checkpoint sampler permutation is invalid.")
 
