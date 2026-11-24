@@ -219,7 +219,7 @@ def collect_token_statistics(
     dtype,
     reference_context: Optional[Callable[[], ContextManager]] = None,
 ):
-    statistics = []
+    statistics: List[TokenStatistics] = []
     for start in range(0, len(episodes), micro_batch_size):
         batch_episodes = episodes[start : start + micro_batch_size]
         token_ids, target_masks = _collate_policy_batch(
@@ -402,7 +402,7 @@ def update_policy(
         float(all_entropy.max()) if all_entropy.numel() else 0.0
     )
 
-    eg_advantages = None
+    eg_advantages: Optional[List[torch.Tensor]] = None
     eg_metrics = {
         "eg_entropy_bonus_scale": 0.0,
         "eg_low_token_fraction": 0.0,
@@ -423,7 +423,7 @@ def update_policy(
         if objective_config.loss_type == "grpo_clip_kl"
         else 1
     )
-    metric_sums = defaultdict(float)
+    metric_sums: defaultdict[str, float] = defaultdict(float)
     grad_norm = torch.tensor(0.0)
     for policy_epoch in range(policy_epochs):
         epoch_policy_loss = 0.0
@@ -484,6 +484,7 @@ def update_policy(
                 ).sum(dim=1) / token_counts
                 epoch_clipped += float((clipped * target_masks).sum())
             else:
+                assert eg_advantages is not None
                 batch_eg_advantages = _pad_response_values(
                     eg_advantages[start:stop], target_masks, device
                 )

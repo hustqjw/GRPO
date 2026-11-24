@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from typing import Dict, Iterable, Iterator, Mapping, Sequence
+from typing import Any, Dict, Iterable, Iterator, Mapping
 
 import torch
 from torch import nn
@@ -40,7 +40,7 @@ class LoRAConfig:
         return output
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, object]) -> "LoRAConfig":
+    def from_mapping(cls, value: Mapping[str, Any]) -> "LoRAConfig":
         targets = value.get("target_modules", cls.target_modules)
         if isinstance(targets, str):
             targets = tuple(item.strip() for item in targets.split(",") if item.strip())
