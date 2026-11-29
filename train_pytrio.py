@@ -21,7 +21,8 @@ from pytrio_backend import (
     encode_countdown_prompt,
     load_countdown_examples,
     load_run_state,
-    prepare_zero_grpo_batch,
+    make_clip_kl_loss_fn,
+    prepare_clip_kl_batch,
     save_run_state,
     validate_resume_config,
 )
@@ -43,7 +44,7 @@ def _load_config(path: str | Path) -> dict[str, Any]:
         config = yaml.safe_load(file)
     if not isinstance(config, dict):
         raise TypeError("The PyTRIO config must be a YAML mapping.")
-    for section in ("pytrio", "data", "training", "optimizer"):
+    for section in ("pytrio", "data", "training", "grpo", "optimizer"):
         if not isinstance(config.get(section), dict):
             raise TypeError(f"Missing mapping section {section!r} in PyTRIO config.")
     _validate_config(config)
@@ -54,6 +55,7 @@ def _validate_config(config: Mapping[str, Any]) -> None:
     service = config["pytrio"]
     training = config["training"]
     optimizer = config["optimizer"]
+    grpo = config["grpo"]
     rank = int(service["rank"])
     if not 4 <= rank <= 64:
         raise ValueError("PyTRIO LoRA rank must be between 4 and 64.")
@@ -69,6 +71,20 @@ def _validate_config(config: Mapping[str, Any]) -> None:
     if int(training["num_answers_per_question"]) < 2:
         raise ValueError(
             "training.num_answers_per_question must be at least two for GRPO."
+        )
+    if training["loss_type"] != "grpo_clip_kl":
+        raise ValueError(
+            "train_pytrio.py currently requires training.loss_type=grpo_clip_kl."
+        )
+    if not 0.0 < float(grpo["clip_epsilon"]) < 1.0:
+        raise ValueError("grpo.clip_epsilon must be in (0, 1).")
+    if float(grpo["kl_beta"]) < 0.0:
+        raise ValueError("grpo.kl_beta must be non-negative.")
+    if int(grpo["policy_epochs"]) < 1:
+        raise ValueError("grpo.policy_epochs must be at least one.")
+    if grpo["reference_mode"] != "lora_base":
+        raise ValueError(
+            "PyTRIO clipped GRPO currently requires grpo.reference_mode=lora_base."
         )
     if int(training["checkpoint_interval"]) <= 0:
         raise ValueError("training.checkpoint_interval must be greater than zero.")
@@ -99,35 +115,6 @@ def _field(value: Any, name: str, default: Any = None) -> Any:
     if isinstance(value, Mapping):
         return value.get(name, default)
     return getattr(value, name, default)
-
-
-def _to_float_array(values: Any) -> np.ndarray:
-    if hasattr(values, "tolist"):
-        values = values.tolist()
-    return np.asarray(
-        [0.0 if value is None else float(value) for value in values],
-        dtype=np.float64,
-    )
-
-
-def _importance_sampling_loss(result: Any, datums: Sequence[Any]) -> float:
-    outputs = _field(result, "loss_fn_outputs", [])
-    if not outputs:
-        metrics = _field(result, "metrics", {})
-        return float(_field(metrics, "loss_sum", 0.0))
-    current = np.concatenate(
-        [_to_float_array(_field(output, "logprobs", [])) for output in outputs]
-    )
-    old = np.concatenate(
-        [_to_float_array(datum.loss_fn_inputs["logprobs"]) for datum in datums]
-    )
-    advantages = np.concatenate(
-        [_to_float_array(datum.loss_fn_inputs["advantages"]) for datum in datums]
-    )
-    mask = advantages != 0.0
-    if not bool(mask.any()):
-        return 0.0
-    return float(-np.sum(np.exp(current[mask] - old[mask]) * advantages[mask]))
 
 
 def _eos_token_ids(tokenizer: Any) -> set[int]:
@@ -287,6 +274,37 @@ def _evaluate(
     return float(np.mean(successes))
 
 
+def _collect_reference_logprobs(
+    trio: Any,
+    reference_client: Any,
+    rollouts: Sequence[RemoteRollout],
+) -> list[tuple[float, ...]]:
+    futures = []
+    for rollout in rollouts:
+        tokens = list(rollout.prompt_tokens + rollout.completion_tokens)
+        futures.append(
+            (
+                rollout,
+                reference_client.compute_logprobs(
+                    prompt=trio.ModelInput.from_ints(tokens=tokens)
+                ),
+            )
+        )
+
+    output = []
+    for rollout, future in futures:
+        all_logprobs = list(future.result())
+        completion_logprobs = all_logprobs[len(rollout.prompt_tokens) :]
+        if len(completion_logprobs) != len(rollout.completion_tokens):
+            raise ValueError(
+                "Reference logprobs do not align with completion tokens."
+            )
+        if any(value is None for value in completion_logprobs):
+            raise ValueError("Reference completion logprobs cannot contain None.")
+        output.append(tuple(float(value) for value in completion_logprobs))
+    return output
+
+
 def _adam_params(trio: Any, config: Mapping[str, Any]):
     optimizer = config["optimizer"]
     return trio.AdamParams(
@@ -422,16 +440,22 @@ def run(
         )
 
     tokenizer = training_client.get_tokenizer()
+    reference_client = service_client.create_sampling_client(
+        base_model=base_model
+    )
     output_dir = (
         Path(config["training"]["output_dir"])
-        / (f"grpo-zero__pytrio-lora-r{int(config['pytrio']['rank'])}")
+        / (f"grpo-clip-kl__pytrio-lora-r{int(config['pytrio']['rank'])}")
         / run_id
     )
     output_dir.mkdir(parents=True, exist_ok=True)
     metrics_path = output_dir / "metrics.jsonl"
     responses_path = output_dir / "responses.jsonl"
     latest_state_path = output_dir / "latest_state.json"
-    print("Training objective=grpo_zero, tuning=pytrio_lora")
+    print(
+        "Training objective=grpo_clip_kl, tuning=pytrio_lora, "
+        "reference=lora_base"
+    )
     print(f"Local run metadata will be written to {output_dir}")
 
     last_saved_step = start_step
@@ -440,7 +464,7 @@ def run(
     def save_checkpoint(step: int) -> Path:
         nonlocal last_saved_step
         name = (
-            f"grpo-zero-pytrio-lora-r{int(config['pytrio']['rank'])}-"
+            f"grpo-clip-kl-pytrio-lora-r{int(config['pytrio']['rank'])}-"
             f"{run_id}-step-{step:06d}"
         )
         result = training_client.save_state(name=name).result()
@@ -477,24 +501,45 @@ def run(
                 config,
                 step=step,
             )
-            prepared = prepare_zero_grpo_batch(trio, rollouts)
+            reference_logprobs = _collect_reference_logprobs(
+                trio, reference_client, rollouts
+            )
+            prepared = prepare_clip_kl_batch(
+                trio, rollouts, reference_logprobs
+            )
 
-            if prepared.datums:
-                forward_result = training_client.forward_backward(
-                    prepared.datums, "importance_sampling"
+            epoch_metrics = []
+            optimizer_metrics = {}
+            for policy_epoch in range(int(config["grpo"]["policy_epochs"])):
+                recorded_metrics: dict[str, float] = {}
+                loss_fn = make_clip_kl_loss_fn(
+                    prepared.loss_metas,
+                    clip_epsilon=float(config["grpo"]["clip_epsilon"]),
+                    kl_beta=float(config["grpo"]["kl_beta"]),
+                    metric_recorder=recorded_metrics,
+                )
+                training_client.forward_backward_custom(
+                    data=prepared.datums,
+                    loss_fn=loss_fn,
                 ).result()
-                loss = _importance_sampling_loss(forward_result, prepared.datums)
                 optimizer_result = training_client.optim_step(
                     _adam_params(trio, config)
                 ).result()
                 optimizer_metrics = _field(optimizer_result, "metrics", {}) or {}
-            else:
-                loss = 0.0
-                optimizer_metrics = {}
                 print(
-                    f"Step {step}: every reward group had zero variance; "
-                    "skipped the optimizer update."
+                    f"Step {step}: completed policy epoch "
+                    f"{policy_epoch + 1}/{int(config['grpo']['policy_epochs'])}."
                 )
+                epoch_metrics.append(recorded_metrics)
+
+            loss = float(np.mean([item["loss"] for item in epoch_metrics]))
+            policy_loss = float(
+                np.mean([item["policy_loss"] for item in epoch_metrics])
+            )
+            kl = float(np.mean([item["kl"] for item in epoch_metrics]))
+            clip_fraction = float(
+                np.mean([item["clip_fraction"] for item in epoch_metrics])
+            )
 
             last_completed_step = step
             raw_rewards = np.asarray(
@@ -508,9 +553,14 @@ def run(
             )
             metrics: dict[str, Any] = {
                 "step": step,
-                "objective": "grpo_zero",
+                "objective": "grpo_clip_kl",
                 "tuning_method": "pytrio_lora",
+                "reference_mode": "lora_base",
                 "loss": loss,
+                "policy_loss": policy_loss,
+                "kl": kl,
+                "clip_fraction": clip_fraction,
+                "policy_epochs": int(config["grpo"]["policy_epochs"]),
                 "mean_reward": float(raw_rewards.mean()),
                 "std_reward": float(raw_rewards.std()),
                 "success_rate/train": float(answer_rewards.mean()),
@@ -557,9 +607,11 @@ def run(
             _write_jsonl(metrics_path, metrics)
             _save_responses(responses_path, step, rollouts)
             print(
-                f"Step {step}, objective: grpo_zero, backend: pytrio, "
+                f"Step {step}, objective: grpo_clip_kl, backend: pytrio, "
                 f"mean_reward: {metrics['mean_reward']:.2f}, "
                 f"train success_rate: {metrics['success_rate/train']:.2f}, "
+                f"KL: {metrics['kl']:.4f}, "
+                f"clip_fraction: {metrics['clip_fraction']:.4f}, "
                 f"duration: {metrics['duration']:.2f}, entropy: unavailable"
             )
     except KeyboardInterrupt:
@@ -570,7 +622,10 @@ def run(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Train Countdown Zero-GRPO with PyTRIO-managed LoRA compute."
+        description=(
+            "Train Countdown clipped GRPO + reference KL with "
+            "PyTRIO-managed LoRA compute."
+        )
     )
     parser.add_argument("--config", default="config_pytrio.yaml")
     parser.add_argument(

@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 import os
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
 
 PYTRIO_STATE_VERSION = 1
 
@@ -37,6 +38,25 @@ class RemoteRollout:
 @dataclass(frozen=True)
 class PreparedTrainingBatch:
     datums: list[Any]
+    advantages: tuple[float, ...]
+    total_completion_tokens: int
+    informative_group_rate: float
+    all_correct_group_rate: float
+    all_wrong_group_rate: float
+
+
+@dataclass(frozen=True)
+class ClipKLLossMeta:
+    sampling_logprobs: tuple[float, ...]
+    reference_logprobs: tuple[float, ...]
+    advantage: float
+    completion_tokens: int
+
+
+@dataclass(frozen=True)
+class PreparedClipKLBatch:
+    datums: list[Any]
+    loss_metas: tuple[ClipKLLossMeta, ...]
     advantages: tuple[float, ...]
     total_completion_tokens: int
     informative_group_rate: float
@@ -275,6 +295,167 @@ def prepare_zero_grpo_batch(
     )
 
 
+def prepare_clip_kl_batch(
+    trio_module: Any,
+    rollouts: Sequence[RemoteRollout],
+    reference_logprobs: Sequence[Sequence[float]],
+) -> PreparedClipKLBatch:
+    """Prepare group advantages and reference scores for clipped GRPO + KL."""
+    if not rollouts:
+        raise ValueError("Cannot prepare a PyTRIO update without rollouts.")
+    if len(rollouts) != len(reference_logprobs):
+        raise ValueError("Each rollout must have one reference-logprob sequence.")
+
+    total_completion_tokens = sum(
+        len(rollout.completion_tokens) for rollout in rollouts
+    )
+    if total_completion_tokens == 0:
+        raise ValueError("All PyTRIO rollouts have empty completions.")
+
+    advantages, group_metrics = _group_advantages(rollouts)
+    datums = []
+    metas = []
+    for rollout, advantage, reference in zip(
+        rollouts, advantages, reference_logprobs, strict=True
+    ):
+        completion_tokens = len(rollout.completion_tokens)
+        if not completion_tokens:
+            continue
+        reference_values = tuple(float(value) for value in reference)
+        if len(reference_values) != completion_tokens:
+            raise ValueError(
+                "Reference logprobs must align with the rollout completion tokens."
+            )
+        if len(rollout.completion_logprobs) != completion_tokens:
+            raise ValueError(
+                "Sampling logprobs must align with the rollout completion tokens."
+            )
+
+        tokens = list(rollout.prompt_tokens + rollout.completion_tokens)
+        datums.append(
+            trio_module.Datum(
+                model_input=trio_module.ModelInput.from_ints(tokens=tokens[:-1]),
+                loss_fn_inputs={
+                    "target_tokens": np.asarray(tokens[1:], dtype=np.int32),
+                },
+            )
+        )
+        metas.append(
+            ClipKLLossMeta(
+                sampling_logprobs=rollout.completion_logprobs,
+                reference_logprobs=reference_values,
+                advantage=float(advantage),
+                completion_tokens=completion_tokens,
+            )
+        )
+
+    return PreparedClipKLBatch(
+        datums=datums,
+        loss_metas=tuple(metas),
+        advantages=advantages,
+        total_completion_tokens=total_completion_tokens,
+        informative_group_rate=group_metrics["informative_group_rate"],
+        all_correct_group_rate=group_metrics["all_correct_group_rate"],
+        all_wrong_group_rate=group_metrics["all_wrong_group_rate"],
+    )
+
+
+def make_clip_kl_loss_fn(
+    metas: Sequence[ClipKLLossMeta],
+    *,
+    clip_epsilon: float,
+    kl_beta: float,
+    metric_recorder: dict[str, float] | None = None,
+) -> Callable[
+    [list[Any], list[torch.Tensor]],
+    tuple[torch.Tensor, dict[str, float]],
+]:
+    """Build the token-level clipped GRPO objective with a reference KL penalty."""
+    if not metas:
+        raise ValueError("At least one loss metadata entry is required.")
+    if not 0.0 < clip_epsilon < 1.0:
+        raise ValueError("clip_epsilon must be in (0, 1).")
+    if kl_beta < 0.0:
+        raise ValueError("kl_beta must be non-negative.")
+    batch_metas = tuple(metas)
+
+    def loss_fn(
+        data: list[Any], logprobs: list[torch.Tensor]
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        if not (len(data) == len(logprobs) == len(batch_metas)):
+            raise ValueError("Data, logprobs, and loss metadata must align.")
+
+        sequence_losses = []
+        policy_losses = []
+        sequence_kls = []
+        clipped_masks = []
+        for current, meta in zip(logprobs, batch_metas, strict=True):
+            if current.numel() < meta.completion_tokens:
+                raise ValueError(
+                    "Current-policy logprobs are shorter than the completion."
+                )
+            current_completion = current[-meta.completion_tokens :].float()
+            sampling = torch.as_tensor(
+                meta.sampling_logprobs,
+                dtype=current_completion.dtype,
+                device=current_completion.device,
+            )
+            reference = torch.as_tensor(
+                meta.reference_logprobs,
+                dtype=current_completion.dtype,
+                device=current_completion.device,
+            )
+            advantage = torch.as_tensor(
+                meta.advantage,
+                dtype=current_completion.dtype,
+                device=current_completion.device,
+            )
+            if not (
+                current_completion.numel()
+                == sampling.numel()
+                == reference.numel()
+            ):
+                raise ValueError("Policy and reference token logprobs must align.")
+
+            ratio = torch.exp(current_completion - sampling)
+            clipped_ratio = ratio.clamp(
+                1.0 - clip_epsilon, 1.0 + clip_epsilon
+            )
+            surrogate = torch.minimum(
+                ratio * advantage, clipped_ratio * advantage
+            )
+            policy_loss = -surrogate.mean()
+
+            reference_minus_policy = reference - current_completion
+            token_kl = (
+                torch.exp(reference_minus_policy)
+                - reference_minus_policy
+                - 1.0
+            )
+            sequence_kl = token_kl.mean()
+            policy_losses.append(policy_loss)
+            sequence_kls.append(sequence_kl)
+            sequence_losses.append(policy_loss + kl_beta * sequence_kl)
+            clipped_masks.append((ratio - 1.0).abs() > clip_epsilon)
+
+        loss = torch.stack(sequence_losses).mean()
+        policy_loss = torch.stack(policy_losses).mean()
+        kl = torch.stack(sequence_kls).mean()
+        clip_fraction = torch.cat(clipped_masks).float().mean()
+        metrics = {
+            "loss": float(loss.detach().item()),
+            "policy_loss": float(policy_loss.detach().item()),
+            "kl": float(kl.detach().item()),
+            "clip_fraction": float(clip_fraction.detach().item()),
+        }
+        if metric_recorder is not None:
+            metric_recorder.clear()
+            metric_recorder.update(metrics)
+        return loss, metrics
+
+    return loss_fn
+
+
 def save_run_state(path: str | Path, state: PyTrioRunState) -> None:
     output_path = Path(path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -320,6 +501,7 @@ def validate_resume_config(
         ("data", "path"),
         ("data", "test_size"),
         ("training", "random_seed"),
+        ("training", "loss_type"),
         ("training", "max_prompt_len"),
         ("training", "max_gen_len"),
         ("training", "num_questions_per_batch"),
@@ -328,6 +510,10 @@ def validate_resume_config(
         ("training", "top_k"),
         ("training", "top_p"),
         ("training", "skip_unfinished_episodes"),
+        ("grpo", "clip_epsilon"),
+        ("grpo", "kl_beta"),
+        ("grpo", "policy_epochs"),
+        ("grpo", "reference_mode"),
         ("optimizer", "beta1"),
         ("optimizer", "beta2"),
         ("optimizer", "learning_rate"),

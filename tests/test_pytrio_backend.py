@@ -3,12 +3,16 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from pytrio_backend import (
+    ClipKLLossMeta,
     PyTrioRunState,
     RemoteRollout,
     ResumableQuestionSampler,
     load_run_state,
+    make_clip_kl_loss_fn,
+    prepare_clip_kl_batch,
     prepare_zero_grpo_batch,
     save_run_state,
     validate_resume_config,
@@ -84,6 +88,50 @@ class PyTrioBackendTest(unittest.TestCase):
         np.testing.assert_allclose(first.loss_fn_inputs["logprobs"], [0.0, -0.5, -0.5])
         self.assertEqual(float(first.loss_fn_inputs["advantages"][0]), 0.0)
 
+    def test_clip_kl_batch_keeps_zero_advantage_rollouts_for_kl(self):
+        rollouts = [
+            make_rollout(0, 0.0, 0.0),
+            make_rollout(0, 1.0, 1.0),
+            make_rollout(1, 0.0, 0.0),
+            make_rollout(1, 0.0, 0.0),
+        ]
+        references = [(-0.6, -0.6) for _ in rollouts]
+        prepared = prepare_clip_kl_batch(FakeTrio, rollouts, references)
+
+        self.assertEqual(len(prepared.datums), 4)
+        self.assertEqual(len(prepared.loss_metas), 4)
+        self.assertEqual(prepared.advantages[2:], (0.0, 0.0))
+        self.assertEqual(prepared.loss_metas[2].reference_logprobs, (-0.6, -0.6))
+        np.testing.assert_array_equal(
+            prepared.datums[0].loss_fn_inputs["target_tokens"], [11, 20, 21]
+        )
+
+    def test_custom_clip_kl_loss_has_clipping_and_reference_penalty(self):
+        metas = (
+            ClipKLLossMeta(
+                sampling_logprobs=(-1.0, -1.0),
+                reference_logprobs=(-0.8, -0.8),
+                advantage=1.0,
+                completion_tokens=2,
+            ),
+        )
+        recorded = {}
+        loss_fn = make_clip_kl_loss_fn(
+            metas,
+            clip_epsilon=0.2,
+            kl_beta=0.01,
+            metric_recorder=recorded,
+        )
+        current = torch.tensor([-2.0, -0.5, -0.5], requires_grad=True)
+        loss, metrics = loss_fn([object()], [current])
+        loss.backward()
+
+        self.assertAlmostEqual(metrics["policy_loss"], -1.2, places=6)
+        self.assertGreater(metrics["kl"], 0.0)
+        self.assertEqual(metrics["clip_fraction"], 1.0)
+        self.assertEqual(recorded, metrics)
+        self.assertIsNotNone(current.grad)
+
     def test_run_state_round_trip(self):
         config = {
             "pytrio": {
@@ -96,6 +144,7 @@ class PyTrioBackendTest(unittest.TestCase):
             "data": {"path": "data", "test_size": 10},
             "training": {
                 "random_seed": 1,
+                "loss_type": "grpo_clip_kl",
                 "max_prompt_len": 10,
                 "max_gen_len": 20,
                 "num_questions_per_batch": 2,
@@ -104,6 +153,12 @@ class PyTrioBackendTest(unittest.TestCase):
                 "top_k": -1,
                 "top_p": 1.0,
                 "skip_unfinished_episodes": False,
+            },
+            "grpo": {
+                "clip_epsilon": 0.2,
+                "kl_beta": 0.01,
+                "policy_epochs": 2,
+                "reference_mode": "lora_base",
             },
             "optimizer": {
                 "learning_rate": 1e-5,
@@ -146,6 +201,7 @@ class PyTrioBackendTest(unittest.TestCase):
             "data": {"path": "data", "test_size": 10},
             "training": {
                 "random_seed": 1,
+                "loss_type": "grpo_clip_kl",
                 "max_prompt_len": 10,
                 "max_gen_len": 20,
                 "num_questions_per_batch": 2,
@@ -154,6 +210,12 @@ class PyTrioBackendTest(unittest.TestCase):
                 "top_k": -1,
                 "top_p": 1.0,
                 "skip_unfinished_episodes": False,
+            },
+            "grpo": {
+                "clip_epsilon": 0.2,
+                "kl_beta": 0.01,
+                "policy_epochs": 2,
+                "reference_mode": "lora_base",
             },
             "optimizer": {
                 "learning_rate": 1e-5,
