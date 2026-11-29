@@ -1,0 +1,2279 @@
+{
+  "checkpoint": "/data/qianjiawei/GRPO/ckpt/grpo_clip_kl__lora-r32/20261126-000517/ckpt_000700__grpo_clip_kl__lora-r32.pt",
+  "evaluated_at": "2026-11-28T23:33:37+08:00",
+  "elapsed_seconds": 812.0131523609161,
+  "generation": {
+    "num_samples": 8,
+    "max_gen_len": 2048,
+    "temperature": 1.0,
+    "greedy": false,
+    "seed": 1337,
+    "question_batch_size": 8,
+    "device": "cuda:2",
+    "dtype": "bfloat16"
+  },
+  "num_questions": 128,
+  "num_responses": 1024,
+  "metrics": {
+    "pass_at_1": 0.5966796875,
+    "pass_at_k": 0.7578125,
+    "majority_vote_accuracy": 0.6875,
+    "majority_vote_coverage": 1,
+    "mean_raw_reward": 0.696357421875,
+    "mean_format_reward": 0.99677734375,
+    "completion_rate": 1,
+    "mean_response_length": 470.759765625,
+    "mean_token_entropy": 0.6769453074385783,
+    "mean_unique_response_ratio": 1.0,
+    "mean_unique_answer_ratio": 0.728515625,
+    "zero_reward_std_group_ratio": 0.546875,
+    "all_correct_group_ratio": 0.359375,
+    "all_wrong_group_ratio": 0.2421875
+  },
+  "per_question": [
+    {
+      "question_index": 0,
+      "numbers": [
+        8,
+        55,
+        33,
+        97
+      ],
+      "target": 17,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 1,
+      "numbers": [
+        96,
+        26,
+        57,
+        78
+      ],
+      "target": 36,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.013228756555322956,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 2,
+      "numbers": [
+        20,
+        63,
+        44,
+        21
+      ],
+      "target": 72,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 3,
+      "numbers": [
+        20,
+        27,
+        3,
+        22
+      ],
+      "target": 40,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 4,
+      "numbers": [
+        85,
+        35,
+        82
+      ],
+      "target": 32,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 5,
+      "numbers": [
+        98,
+        46,
+        96
+      ],
+      "target": 48,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 6,
+      "numbers": [
+        23,
+        61,
+        30
+      ],
+      "target": 68,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 7,
+      "numbers": [
+        12,
+        72,
+        71
+      ],
+      "target": 11,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 8,
+      "numbers": [
+        82,
+        35,
+        81
+      ],
+      "target": 35,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 9,
+      "numbers": [
+        51,
+        93,
+        84,
+        5
+      ],
+      "target": 55,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 10,
+      "numbers": [
+        26,
+        52,
+        30
+      ],
+      "target": 48,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 11,
+      "numbers": [
+        51,
+        25,
+        20
+      ],
+      "target": 56,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 12,
+      "numbers": [
+        5,
+        54,
+        69,
+        3
+      ],
+      "target": 10,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 13,
+      "numbers": [
+        20,
+        96,
+        69,
+        30
+      ],
+      "target": 77,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 14,
+      "numbers": [
+        69,
+        74,
+        60
+      ],
+      "target": 12,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.49071376585541193,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 15,
+      "numbers": [
+        23,
+        74,
+        32
+      ],
+      "target": 83,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.013228756555322964,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 16,
+      "numbers": [
+        88,
+        63,
+        78,
+        57
+      ],
+      "target": 75,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 17,
+      "numbers": [
+        53,
+        83,
+        68,
+        60
+      ],
+      "target": 79,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 18,
+      "numbers": [
+        6,
+        90,
+        5
+      ],
+      "target": 75,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 19,
+      "numbers": [
+        15,
+        98,
+        2
+      ],
+      "target": 68,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 20,
+      "numbers": [
+        23,
+        79,
+        76
+      ],
+      "target": 26,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 21,
+      "numbers": [
+        73,
+        66,
+        3
+      ],
+      "target": 51,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 22,
+      "numbers": [
+        84,
+        66,
+        32,
+        22
+      ],
+      "target": 28,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 23,
+      "numbers": [
+        74,
+        52,
+        8
+      ],
+      "target": 14,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 24,
+      "numbers": [
+        7,
+        43,
+        67
+      ],
+      "target": 17,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 25,
+      "numbers": [
+        60,
+        11,
+        56
+      ],
+      "target": 15,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 26,
+      "numbers": [
+        5,
+        32,
+        2
+      ],
+      "target": 80,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 27,
+      "numbers": [
+        23,
+        32,
+        27,
+        16
+      ],
+      "target": 20,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 28,
+      "numbers": [
+        34,
+        2,
+        16,
+        80
+      ],
+      "target": 58,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 29,
+      "numbers": [
+        16,
+        89,
+        4
+      ],
+      "target": 93,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 30,
+      "numbers": [
+        83,
+        11,
+        92,
+        35
+      ],
+      "target": 70,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.013228756555322956,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 31,
+      "numbers": [
+        75,
+        38,
+        31
+      ],
+      "target": 68,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.25,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 32,
+      "numbers": [
+        7,
+        11,
+        9
+      ],
+      "target": 27,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 33,
+      "numbers": [
+        46,
+        25,
+        61,
+        52
+      ],
+      "target": 92,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 34,
+      "numbers": [
+        41,
+        61,
+        88,
+        9
+      ],
+      "target": 44,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 35,
+      "numbers": [
+        22,
+        65,
+        95
+      ],
+      "target": 52,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 36,
+      "numbers": [
+        21,
+        48,
+        42,
+        79
+      ],
+      "target": 17,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 37,
+      "numbers": [
+        22,
+        20,
+        50
+      ],
+      "target": 100,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 38,
+      "numbers": [
+        27,
+        55,
+        26,
+        21
+      ],
+      "target": 34,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 39,
+      "numbers": [
+        17,
+        59,
+        39,
+        4
+      ],
+      "target": 97,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 40,
+      "numbers": [
+        83,
+        26,
+        42
+      ],
+      "target": 67,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 41,
+      "numbers": [
+        34,
+        79,
+        30,
+        67
+      ],
+      "target": 92,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 42,
+      "numbers": [
+        22,
+        31,
+        8,
+        6
+      ],
+      "target": 40,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 43,
+      "numbers": [
+        37,
+        45,
+        50
+      ],
+      "target": 42,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 44,
+      "numbers": [
+        26,
+        45,
+        39
+      ],
+      "target": 32,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 45,
+      "numbers": [
+        11,
+        27,
+        7
+      ],
+      "target": 23,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 46,
+      "numbers": [
+        78,
+        57,
+        53
+      ],
+      "target": 82,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 47,
+      "numbers": [
+        91,
+        68,
+        88
+      ],
+      "target": 65,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 48,
+      "numbers": [
+        5,
+        87,
+        67,
+        17
+      ],
+      "target": 69,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 49,
+      "numbers": [
+        9,
+        8,
+        94,
+        20
+      ],
+      "target": 42,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 50,
+      "numbers": [
+        71,
+        85,
+        71,
+        91
+      ],
+      "target": 85,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.013228756555322956,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 51,
+      "numbers": [
+        57,
+        55,
+        97
+      ],
+      "target": 15,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.013228756555322964,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 52,
+      "numbers": [
+        24,
+        5,
+        21,
+        8
+      ],
+      "target": 87,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 53,
+      "numbers": [
+        6,
+        70,
+        90,
+        18
+      ],
+      "target": 71,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 54,
+      "numbers": [
+        20,
+        40,
+        31
+      ],
+      "target": 51,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 55,
+      "numbers": [
+        53,
+        11,
+        10,
+        79
+      ],
+      "target": 62,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 56,
+      "numbers": [
+        16,
+        1,
+        9,
+        44
+      ],
+      "target": 69,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 57,
+      "numbers": [
+        11,
+        44,
+        2,
+        48
+      ],
+      "target": 28,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 58,
+      "numbers": [
+        70,
+        33,
+        91,
+        45
+      ],
+      "target": 83,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 59,
+      "numbers": [
+        10,
+        13,
+        26
+      ],
+      "target": 49,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 60,
+      "numbers": [
+        80,
+        31,
+        79,
+        99
+      ],
+      "target": 67,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.013228756555322964,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 61,
+      "numbers": [
+        22,
+        18,
+        30
+      ],
+      "target": 70,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 62,
+      "numbers": [
+        77,
+        23,
+        69
+      ],
+      "target": 74,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 63,
+      "numbers": [
+        34,
+        91,
+        68,
+        65
+      ],
+      "target": 39,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 64,
+      "numbers": [
+        10,
+        7,
+        13,
+        77
+      ],
+      "target": 17,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 65,
+      "numbers": [
+        52,
+        78,
+        96,
+        6
+      ],
+      "target": 68,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 66,
+      "numbers": [
+        66,
+        24,
+        3
+      ],
+      "target": 93,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 67,
+      "numbers": [
+        16,
+        37,
+        68,
+        3
+      ],
+      "target": 86,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 68,
+      "numbers": [
+        76,
+        51,
+        98,
+        24
+      ],
+      "target": 98,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 69,
+      "numbers": [
+        10,
+        3,
+        15
+      ],
+      "target": 35,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 70,
+      "numbers": [
+        48,
+        50,
+        54,
+        92
+      ],
+      "target": 65,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 71,
+      "numbers": [
+        72,
+        52,
+        47,
+        34
+      ],
+      "target": 43,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 72,
+      "numbers": [
+        7,
+        3,
+        11
+      ],
+      "target": 26,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 73,
+      "numbers": [
+        88,
+        1,
+        96,
+        53
+      ],
+      "target": 45,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 74,
+      "numbers": [
+        80,
+        33,
+        49
+      ],
+      "target": 64,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 75,
+      "numbers": [
+        54,
+        83,
+        82
+      ],
+      "target": 53,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 76,
+      "numbers": [
+        29,
+        90,
+        9
+      ],
+      "target": 52,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 77,
+      "numbers": [
+        98,
+        67,
+        39
+      ],
+      "target": 70,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 78,
+      "numbers": [
+        3,
+        47,
+        60
+      ],
+      "target": 67,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 79,
+      "numbers": [
+        87,
+        53,
+        77
+      ],
+      "target": 63,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 80,
+      "numbers": [
+        13,
+        14,
+        26
+      ],
+      "target": 25,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 81,
+      "numbers": [
+        5,
+        47,
+        7
+      ],
+      "target": 45,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 82,
+      "numbers": [
+        11,
+        37,
+        20,
+        64
+      ],
+      "target": 15,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 83,
+      "numbers": [
+        98,
+        66,
+        9,
+        2
+      ],
+      "target": 92,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 84,
+      "numbers": [
+        36,
+        45,
+        20
+      ],
+      "target": 81,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 85,
+      "numbers": [
+        16,
+        64,
+        34,
+        3
+      ],
+      "target": 42,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 86,
+      "numbers": [
+        55,
+        25,
+        35
+      ],
+      "target": 65,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 87,
+      "numbers": [
+        90,
+        63,
+        77
+      ],
+      "target": 76,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 88,
+      "numbers": [
+        88,
+        99,
+        79
+      ],
+      "target": 90,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 89,
+      "numbers": [
+        90,
+        54,
+        69,
+        31
+      ],
+      "target": 64,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 90,
+      "numbers": [
+        72,
+        68,
+        14
+      ],
+      "target": 56,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 91,
+      "numbers": [
+        50,
+        46,
+        48,
+        95
+      ],
+      "target": 43,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 92,
+      "numbers": [
+        54,
+        98,
+        3,
+        56
+      ],
+      "target": 72,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 93,
+      "numbers": [
+        27,
+        47,
+        54
+      ],
+      "target": 94,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 94,
+      "numbers": [
+        40,
+        12,
+        90,
+        85
+      ],
+      "target": 24,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 95,
+      "numbers": [
+        39,
+        53,
+        63,
+        35
+      ],
+      "target": 42,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 96,
+      "numbers": [
+        60,
+        36,
+        32,
+        54
+      ],
+      "target": 51,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 97,
+      "numbers": [
+        82,
+        38,
+        55,
+        49
+      ],
+      "target": 20,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 98,
+      "numbers": [
+        14,
+        46,
+        38
+      ],
+      "target": 70,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 99,
+      "numbers": [
+        65,
+        10,
+        5,
+        1
+      ],
+      "target": 79,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 100,
+      "numbers": [
+        95,
+        48,
+        64,
+        25
+      ],
+      "target": 86,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 101,
+      "numbers": [
+        79,
+        51,
+        75
+      ],
+      "target": 55,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 102,
+      "numbers": [
+        92,
+        8,
+        53,
+        55
+      ],
+      "target": 86,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 103,
+      "numbers": [
+        13,
+        42,
+        45
+      ],
+      "target": 74,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 104,
+      "numbers": [
+        4,
+        73,
+        16,
+        96
+      ],
+      "target": 87,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 105,
+      "numbers": [
+        44,
+        29,
+        62,
+        11
+      ],
+      "target": 22,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.43301270189221935,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 106,
+      "numbers": [
+        55,
+        63,
+        21,
+        68
+      ],
+      "target": 81,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 107,
+      "numbers": [
+        56,
+        92,
+        94,
+        28
+      ],
+      "target": 82,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 108,
+      "numbers": [
+        25,
+        88,
+        3
+      ],
+      "target": 60,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 109,
+      "numbers": [
+        3,
+        23,
+        21,
+        2
+      ],
+      "target": 35,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 110,
+      "numbers": [
+        49,
+        3,
+        52
+      ],
+      "target": 95,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 111,
+      "numbers": [
+        53,
+        8,
+        58,
+        59
+      ],
+      "target": 56,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 112,
+      "numbers": [
+        26,
+        52,
+        39
+      ],
+      "target": 13,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.33071891388307384,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 113,
+      "numbers": [
+        87,
+        73,
+        64,
+        22
+      ],
+      "target": 55,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 114,
+      "numbers": [
+        11,
+        83,
+        2,
+        8
+      ],
+      "target": 98,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.5,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 115,
+      "numbers": [
+        32,
+        21,
+        77,
+        17
+      ],
+      "target": 83,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.5,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 116,
+      "numbers": [
+        57,
+        19,
+        64,
+        38
+      ],
+      "target": 63,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 117,
+      "numbers": [
+        28,
+        18,
+        62
+      ],
+      "target": 52,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 118,
+      "numbers": [
+        39,
+        18,
+        21,
+        72
+      ],
+      "target": 30,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 119,
+      "numbers": [
+        47,
+        17,
+        69,
+        87
+      ],
+      "target": 47,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 120,
+      "numbers": [
+        79,
+        3,
+        14,
+        76
+      ],
+      "target": 33,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 121,
+      "numbers": [
+        29,
+        84,
+        89
+      ],
+      "target": 34,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.375,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 122,
+      "numbers": [
+        41,
+        16,
+        35
+      ],
+      "target": 22,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.25,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 123,
+      "numbers": [
+        40,
+        32,
+        68,
+        20
+      ],
+      "target": 35,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.016535945694153693,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 124,
+      "numbers": [
+        73,
+        34,
+        60,
+        63
+      ],
+      "target": 84,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.75,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 125,
+      "numbers": [
+        98,
+        2,
+        70
+      ],
+      "target": 26,
+      "pass_at_k": true,
+      "all_correct": false,
+      "all_wrong": false,
+      "reward_std": 0.4841229182759271,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.625,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 126,
+      "numbers": [
+        97,
+        49,
+        4,
+        73
+      ],
+      "target": 26,
+      "pass_at_k": false,
+      "all_correct": false,
+      "all_wrong": true,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 1.0,
+      "majority_vote_correct": false,
+      "majority_vote_available": true
+    },
+    {
+      "question_index": 127,
+      "numbers": [
+        45,
+        43,
+        83,
+        38
+      ],
+      "target": 33,
+      "pass_at_k": true,
+      "all_correct": true,
+      "all_wrong": false,
+      "reward_std": 0.0,
+      "unique_response_ratio": 1.0,
+      "unique_answer_ratio": 0.875,
+      "majority_vote_correct": true,
+      "majority_vote_available": true
+    }
+  ]
+}
