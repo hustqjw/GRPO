@@ -1,9 +1,9 @@
 model:
   pretrained_model_path: "models/Qwen2.5-3B-Instruct"
-  device: "cuda:2"
+  device: "cuda:0"
   dtype: "bfloat16"
 data:
-  path: "Countdown-Tasks-3to4"
+  path: "./GRPO-Zero/Countdown-Tasks-3to4"
   test_size: 128
 training:
   # grpo_zero, grpo_clip_kl, or eg_grpo

@@ -161,7 +161,7 @@ def load_countdown_examples(
 
 
 def render_countdown_prompt(tokenizer: Any, example: CountdownExample) -> str:
-    from countdown_task import RESPONSE_PROMPT, SYSTEM_MESSAGE, USER_TEMPLATE
+    from grpo_core.data.countdown import RESPONSE_PROMPT, SYSTEM_MESSAGE, USER_TEMPLATE
 
     messages = [
         {"role": "system", "content": SYSTEM_MESSAGE},

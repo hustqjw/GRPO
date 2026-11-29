@@ -5,28 +5,28 @@ from pathlib import Path
 
 import torch
 
-from checkpointing import (
+from grpo_core.training.checkpointing import (
     ResumableRandomSampler,
     load_training_checkpoint,
     save_training_checkpoint,
 )
-from objectives import (
+from grpo_core.training.objectives import (
     PolicyObjectiveConfig,
     build_entropy_guided_advantages,
     clipped_surrogate,
     estimate_reverse_kl,
 )
-from data_types import Episode
-from grpo import update_policy
-from lora import (
+from grpo_core.data.types import Episode
+from grpo_core.training.grpo import update_policy
+from grpo_core.training.lora import (
     LoRAConfig,
     adapters_disabled,
     inject_lora,
     lora_state_dict,
     load_lora_state_dict,
 )
-from optimizer import MemoryEfficientAdamW
-from train import _apply_config_defaults, _checkpoint_filename
+from grpo_core.cli.train import _apply_config_defaults, _checkpoint_filename
+from grpo_core.training.optimizer import MemoryEfficientAdamW
 
 
 class ToyModel(torch.nn.Module):

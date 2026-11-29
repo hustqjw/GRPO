@@ -288,7 +288,7 @@ def save_training_checkpoint(
         "tuning_method": tuning_method,
     }
     if tuning_method == "lora":
-        from lora import lora_state_dict
+        from grpo_core.training.lora import lora_state_dict
 
         checkpoint["adapter_state_dict"] = lora_state_dict(model)
     elif tuning_method == "full":
@@ -345,7 +345,7 @@ def load_training_checkpoint(
 
     tuning_method = str(checkpoint.get("tuning_method", "full"))
     if "adapter_state_dict" in checkpoint:
-        from lora import load_lora_state_dict
+        from grpo_core.training.lora import load_lora_state_dict
 
         if tuning_method != "lora":
             raise ValueError("Adapter checkpoint is not marked as LoRA training.")

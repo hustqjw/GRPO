@@ -10,16 +10,16 @@ from typing import TYPE_CHECKING, Callable, ContextManager, List, Optional
 import numpy as np
 import torch
 
-from data_types import Episode, MiniBatch
-from objectives import (
+from grpo_core.data.types import Episode, MiniBatch
+from grpo_core.training.objectives import (
     PolicyObjectiveConfig,
     build_entropy_guided_advantages,
     clipped_surrogate,
     estimate_reverse_kl,
 )
 if TYPE_CHECKING:
-    from qwen2_model import Transformer
-    from tokenizer import Tokenizer
+    from grpo_core.models.qwen2 import Transformer
+    from grpo_core.models.tokenizer import Tokenizer
 
 
 @dataclass(frozen=True)

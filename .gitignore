@@ -15,12 +15,11 @@ __pycache__/
 # Existing local source archive and study notes
 /GRPO-Zero/
 /学习/
-/test.py
 
 # Datasets and generated training artifacts
 Countdown-Tasks-3to4/
-data/
-models/
+/data/
+/models/
 ckpt/
 checkpoints/
 logs/

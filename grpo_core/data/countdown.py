@@ -5,8 +5,8 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 from torch.utils.data import Dataset
 
-from data_types import MiniBatch
-from tokenizer import Tokenizer
+from grpo_core.data.types import MiniBatch
+from grpo_core.models.tokenizer import Tokenizer
 
 SYSTEM_MESSAGE = (
     "You are a helpful assistant. You first think about the reasoning process "

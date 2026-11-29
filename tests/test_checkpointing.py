@@ -7,13 +7,13 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from checkpointing import (
+from grpo_core.training.checkpointing import (
     ResumableRandomSampler,
     load_training_checkpoint,
     save_training_checkpoint,
     validate_resume_config,
 )
-from optimizer import MemoryEfficientAdamW
+from grpo_core.training.optimizer import MemoryEfficientAdamW
 
 
 class CheckpointingTest(unittest.TestCase):

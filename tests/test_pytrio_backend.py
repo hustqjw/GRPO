@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from pytrio_backend import (
+from grpo_core.backends.pytrio import (
     ClipKLLossMeta,
     PyTrioRunState,
     RemoteRollout,
