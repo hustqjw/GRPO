@@ -1,6 +1,6 @@
 # EG-GRPO 实验复现指南
 
-相关文档：[算法与项目实现](eg_grpo_algorithm.md) · [训练与评估报告](eg_grpo_experiment_report.md)
+相关文档：[算法与项目实现](algorithm.md) · [训练与评估报告](results.md) · [文档索引](../README.md)
 
 ## 1. 复现目标
 
@@ -49,7 +49,7 @@ uv run --no-dev --frozen python ...
 
 ## 3. 本次实验配置
 
-基础配置文件是 `config_24GB.yaml`。需要特别注意，该文件当前默认写的是 `grpo_zero` 和 `full`；本次 EG-GRPO LoRA 实验依靠命令行参数覆盖：
+基础配置文件是 `configs/local_24gb.yaml`。需要特别注意，该文件当前默认写的是 `grpo_zero` 和 `full`；本次 EG-GRPO LoRA 实验依靠命令行参数覆盖：
 
 ```text
 --loss-type eg_grpo
@@ -93,7 +93,7 @@ uv run --no-dev --frozen python ...
 
 ```bash
 uv run --no-dev --frozen python train.py \
-  --config config_24GB.yaml \
+  --config configs/local_24gb.yaml \
   --loss-type eg_grpo \
   --tuning-method lora \
   --lora-rank 32 \
@@ -127,7 +127,7 @@ ckpt_000800__eg_grpo__lora-r32.pt
 
 ```bash
 uv run --no-dev --frozen python train.py \
-  --config config_24GB.yaml \
+  --config configs/local_24gb.yaml \
   --resume /data/qianjiawei/GRPO/ckpt/eg_grpo__lora-r32/<run_id>/ckpt_000800__eg_grpo__lora-r32.pt \
   --loss-type eg_grpo \
   --tuning-method lora \
@@ -151,7 +151,7 @@ Restored step 800 (exact resume).
 
 如果显示 `weights-only warm start`，说明 checkpoint 是旧版权重文件，不能保证训练轨迹连续。精确 resume 不允许修改会改变优化轨迹的核心配置，包括 loss type、LoRA 参数、batch、generation length、KL 和 EG-GRPO mask 参数。
 
-因为当前 `config_24GB.yaml` 的文件内默认值不是 EG-GRPO LoRA，resume 时仍须保留 `--loss-type eg_grpo`、`--tuning-method lora` 和 `--lora-rank 32`。checkpoint 会验证这些最终生效的配置是否与保存时一致。
+因为当前 `configs/local_24gb.yaml` 的文件内默认值不是 EG-GRPO LoRA，resume 时仍须保留 `--loss-type eg_grpo`、`--tuning-method lora` 和 `--lora-rank 32`。checkpoint 会验证这些最终生效的配置是否与保存时一致。
 
 ## 6. 正式 `num_samples=8` 评估
 
@@ -175,7 +175,7 @@ for STEP in 720 780 800; do
 
   uv run --no-dev --frozen python evaluate_checkpoint.py \
     --checkpoint "$CHECKPOINT" \
-    --config config_24GB.yaml \
+    --config configs/local_24gb.yaml \
     --num-samples 8 \
     --temperature 1.0 \
     --max-gen-len 2048 \
@@ -224,7 +224,7 @@ eval_results/eg_grpo_step800_sample8_t1_seed1337/
 
 `summary.json` 保存配置、checkpoint 路径、汇总指标和逐题统计；`responses.jsonl` 保存 1024 条完整响应及其长度、EOS、奖励和 token entropy。
 
-项目 `.gitignore` 已排除 `eval_results/`、`*.jsonl` 和模型权重。原始结果不进入 Git，只在报告中提交聚合数字。
+项目 `.gitignore` 已排除临时 `eval_results/`、新增的 `*.jsonl` 和模型权重。经过核验的正式结果保存在 `results/evaluations/eg_grpo/`。
 
 ## 9. 预期结果核对
 

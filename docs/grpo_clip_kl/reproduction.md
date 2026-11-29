@@ -1,6 +1,6 @@
 # Clipped GRPO + KL 实验复现指南
 
-相关文档：[算法与项目实现](grpo_clip_kl_algorithm.md) · [训练与评估报告](grpo_clip_kl_experiment_report.md) · [文档索引](README.md)
+相关文档：[算法与项目实现](algorithm.md) · [训练与评估报告](results.md) · [文档索引](../README.md)
 
 ## 1. 复现目标
 
@@ -48,7 +48,7 @@ uv run --no-dev --frozen python ...
 
 ## 3. 有效训练配置
 
-`config_24GB.yaml` 当前文件内默认值不是本实验目标，因此命令必须包含：
+`configs/local_24gb.yaml` 当前文件内默认值不是本实验目标，因此命令必须包含：
 
 ```text
 --loss-type grpo_clip_kl
@@ -87,7 +87,7 @@ uv run --no-dev --frozen python ...
 cd /home/qianjiawei/python_work/LLM/GRPO
 
 uv run --no-dev --frozen python train.py \
-  --config config_24GB.yaml \
+  --config configs/local_24gb.yaml \
   --loss-type grpo_clip_kl \
   --tuning-method lora \
   --lora-rank 32 \
@@ -121,7 +121,7 @@ ckpt_000700__grpo_clip_kl__lora-r32.pt
 
 ```bash
 uv run --no-dev --frozen python train.py \
-  --config config_24GB.yaml \
+  --config configs/local_24gb.yaml \
   --resume /data/qianjiawei/GRPO/ckpt/grpo_clip_kl__lora-r32/<run_id>/ckpt_000700__grpo_clip_kl__lora-r32.pt \
   --loss-type grpo_clip_kl \
   --tuning-method lora \
@@ -196,7 +196,7 @@ for STEP in 500 660 700; do
 
   uv run --no-dev --frozen python evaluate_checkpoint.py \
     --checkpoint "$CHECKPOINT" \
-    --config config_24GB.yaml \
+    --config configs/local_24gb.yaml \
     --num-samples 8 \
     --temperature 1.0 \
     --max-gen-len 2048 \

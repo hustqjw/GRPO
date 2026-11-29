@@ -1,6 +1,6 @@
 # EG-GRPO 训练与评估报告
 
-相关文档：[算法与项目实现](eg_grpo_algorithm.md) · [实验复现指南](eg_grpo_reproduction.md)
+相关文档：[算法与项目实现](algorithm.md) · [实验复现指南](reproduction.md) · [文档索引](../README.md)
 
 ## 1. 实验范围与结论
 

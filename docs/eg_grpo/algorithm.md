@@ -1,6 +1,6 @@
 # EG-GRPO 算法与项目实现
 
-相关文档：[训练与评估报告](eg_grpo_experiment_report.md) · [实验复现指南](eg_grpo_reproduction.md)
+相关文档：[训练与评估报告](results.md) · [实验复现指南](reproduction.md) · [文档索引](../README.md)
 
 ## 1. 文档范围
 
@@ -8,13 +8,13 @@
 
 主要实现位置如下：
 
-- 奖励函数：[countdown_task.py](../countdown_task.py)
-- rollout、组内标准化和策略更新：[grpo.py](../grpo.py)
-- EG-GRPO token advantage 与 KL 估计：[objectives.py](../objectives.py)
-- LoRA 注入与 adapter 状态：[lora.py](../lora.py)
-- checkpoint 与精确恢复：[checkpointing.py](../checkpointing.py)
-- 训练入口和参数覆盖：[train.py](../train.py)
-- 本次实验基础配置：[config_24GB.yaml](../config_24GB.yaml)
+- 奖励函数：[countdown.py](../../grpo_core/data/countdown.py)
+- rollout、组内标准化和策略更新：[grpo.py](../../grpo_core/training/grpo.py)
+- EG-GRPO token advantage 与 KL 估计：[objectives.py](../../grpo_core/training/objectives.py)
+- LoRA 注入与 adapter 状态：[lora.py](../../grpo_core/training/lora.py)
+- checkpoint 与精确恢复：[checkpointing.py](../../grpo_core/training/checkpointing.py)
+- 训练入口和参数覆盖：[train.py](../../grpo_core/cli/train.py)
+- 本次实验基础配置：[local_24gb.yaml](../../configs/local_24gb.yaml)
 
 ## 2. 端到端训练流程
 
